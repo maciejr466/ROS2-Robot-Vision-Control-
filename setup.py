@@ -23,7 +23,9 @@ setup(
         ],
     },
     entry_points={
-        'console_scripts': [
+        'console_scripts':[
+            'vision_node = robot_vision_control.vision_node:main',
+            'control_node = robot_vision_control.control_node:main',
         ],
     },
 )
