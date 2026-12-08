@@ -5,16 +5,17 @@ from sensor_msgs.msg import Image
 from geometry_msgs.msg import Point
 from cv_bridge import CvBridge
 import cv2
+import numpy as np
 
-class VisionNode(Node){
-    def __init__(self){
-        super().__init__('Vision node')
+class VisionNode(Node):
+    def __init__(self):
+        super().__init__('vision_node')
         self.window_name = "robot control interface"
         self.callback_registered = False
         self.subscription = self.create_subscription(Image,'image_raw',self.listener_callback,10)
         self.subscription  # prevent unused variable warning
         self.point = None
-    }
+    
 
     def listener_callback(self, image_data):
         cv_image = np.zeros((512,700,3), np.uint8)
@@ -29,7 +30,7 @@ class VisionNode(Node){
             self.point = (x,y)
 
 
-}
+
 def main(args=None):
     rclpy.init(args=args)
     node = VisionNode()
