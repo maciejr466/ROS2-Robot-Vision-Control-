@@ -3,9 +3,9 @@
 <package format="3">
   <name>robot_vision_control</name>
   <version>0.0.0</version>
-  <description>TODO: Package description</description>
+    <description>Sterowanie robotem TurtleBot3 przez klikanie w oknie</description>
   <maintainer email="maciej-rymer@todo.todo">maciej-rymer</maintainer>
-  <license>TODO: License declaration</license>
+   <license>MIT</license>
 
   <depend>rclpy</depend>
   <depend>cv_bridge</depend>
@@ -13,6 +13,10 @@
   <depend>sensor_msgs</depend>
   <depend>geometry_msgs</depend>
   <depend>trajectory_msgs</depend>
+  
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>image_tools</exec_depend>
+  <exec_depend>turtlebot3_gazebo</exec_depend>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>
