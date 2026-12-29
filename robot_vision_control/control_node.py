@@ -6,7 +6,7 @@ from geometry_msgs.msg import Point, TwistStamped
 class ControlNode(Node):
     def __init__(self):
         super().__init__('control_node')
-        self.declare_parameter('image_height', 480)
+        self.declare_parameter('image_height', 240)
         self.declare_parameter('linear_speed', 0.2)
 
         self.linear_x = 0.0
