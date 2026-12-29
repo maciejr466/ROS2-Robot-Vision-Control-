@@ -1,37 +1,62 @@
 #!/usr/bin/env python3
 import rclpy
 from rclpy.node import Node
-from geometry_msgs.msg import Point, TwistStamped
+from geometry_msgs.msg import Point
+from builtin_interfaces.msg import Duration
+from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 
 class ControlNode(Node):
     def __init__(self):
         super().__init__('control_node')
         self.declare_parameter('image_height', 240)
-        self.declare_parameter('linear_speed', 0.2)
+        self.declare_parameter(
+            'ur_trajectory_topic',
+            '/joint_trajectory_controller/joint_trajectory',
+        )
 
-        self.linear_x = 0.0
+        self.last_zone = None
+        topic = self.get_parameter('ur_trajectory_topic').value
 
-        self.point_sub = self.create_subscription(Point,'/point',self.point_callback ,10)
-        self.cmd_pub = self.create_publisher(TwistStamped, '/cmd_vel', 10)
-        self.timer = self.create_timer(0.1, self.timer_callback)
+        self.point_sub = self.create_subscription(
+            Point, '/point', self.point_callback, 10
+        )
+        self.ur_pub = self.create_publisher(JointTrajectory, topic, 10)
+
+        self.ur_joint_names = [
+            'shoulder_pan_joint',
+            'shoulder_lift_joint',
+            'elbow_joint',
+            'wrist_1_joint',
+            'wrist_2_joint',
+            'wrist_3_joint',
+        ]
+
+        self.pose_up = [0.0, -1.57, 0.5, -1.57, -1.57, 0.0]
+        self.pose_down = [0.5, -1.1, 1.4, -1.87, -1.57, 0.0]
+
+        self.get_logger().info(f'Control_Node uruchomiony dla UR5 (topic: {topic})')
     def point_callback(self, msg):
         height = float(self.get_parameter('image_height').value)
-        speed = float(self.get_parameter('linear_speed').value)
+        up = msg.y < (height/2.0)
+        zone = 'up' if up else 'down'
+        if zone == self.last_zone:
+            return
+        self.last_zone = zone
+        target_positions = self.pose_up if up else self.pose_down
+        self.send_ur5_trajectory(target_positions, duration_sec=2)
+        self.get_logger().info(
+            f'Punkt (y={msg.y:.0f}) -> UR5 pozycja {"GÓRA" if up else "DÓŁ"}'
+        )
+    def send_ur5_trajectory(self, positions, duration_sec=2):
+        traj = JointTrajectory()
+        traj.joint_names = self.ur_joint_names
 
-        # W OpenCV Y=0 jest na górze okna
-        if msg.y < (height / 2.0):
-            self.linear_x = speed
-            self.get_logger().info(f'Punkt powyżej środka (y={msg.y:.0f}) -> PRZÓD')
-        else:
-            self.linear_x = -speed
-            self.get_logger().info(f'Punkt poniżej środka (y={msg.y:.0f}) -> TYŁ')
+        point = JointTrajectoryPoint()
+        point.positions = positions
+        point.time_from_start = Duration(sec=duration_sec, nanosec=0)
 
-    def timer_callback(self):
-        cmd = TwistStamped()
-        cmd.header.stamp = self.get_clock().now().to_msg()
-        cmd.twist.linear.x = self.linear_x
-        cmd.twist.angular.z = 0.0
-        self.cmd_pub.publish(cmd)
+        traj.points = [point]
+        self.ur_pub.publish(traj)
 
 def main(args=None):
     rclpy.init(args=args)
